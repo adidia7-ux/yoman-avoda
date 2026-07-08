@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>לוח עבודה יומי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1E2530;
+    --ink-soft:#4A5260;
+    --paper:#FBF8F1;
+    --paper-shade:#F0EAD9;
+    --navy-deep:#161D28;
+    --navy:#1F2A38;
+    --navy-light:#2C3A4D;
+    --amber:#E3A23D;
+    --amber-dim:#C88A2E;
+    --teal:#4C7A73;
+    --teal-dim:#3B615C;
+    --moss:#6E8F5C;
+    --moss-dim:#597549;
+    --rust:#BD5B3E;
+    --line:#D9D0BB;
+    --shadow: 0 8px 24px rgba(10,14,20,.35);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Heebo',sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(227,162,61,.08), transparent 45%),
+      radial-gradient(circle at 90% 90%, rgba(76,122,115,.10), transparent 50%),
+      linear-gradient(160deg, var(--navy-deep), var(--navy) 60%, var(--navy-light));
+    color:var(--paper);
+    padding:28px 20px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+    padding-bottom:22px;
+    margin-bottom:26px;
+    border-bottom:1px solid rgba(251,248,241,.16);
+  }
+  .title-block .eyebrow{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    letter-spacing:.22em;
+    color:var(--amber);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Frank Ruhl Libre',serif;
+    font-weight:900;
+    font-size:clamp(30px,4vw,44px);
+    margin:6px 0 4px;
+    line-height:1.05;
+  }
+  .subtitle{color:rgba(251,248,241,.6);font-size:14.5px;}
+  .today-stamp{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .stamp{
+    border:2px solid var(--amber);
+    border-radius:10px;
+    padding:8px 16px;
+    text-align:center;
+    transform:rotate(-2deg);
+    font-family:'Space Mono',monospace;
+    color:var(--amber);
+    background:rgba(227,162,61,.06);
+  }
+  .stamp .d{font-size:20px;font-weight:700;line-height:1;}
+  .stamp .m{font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-top:3px;}
+  .add-btn{
+    background:var(--amber);
+    color:var(--navy-deep);
+    border:none;
+    font-family:'Heebo',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    padding:13px 22px;
+    border-radius:9px;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .15s ease, background .15s ease;
+  }
+  .add-btn:hover{transform:translateY(-2px); background:#EEB558;}
+  .add-btn:active{transform:translateY(0);}
+
+  /* ---------- Board ---------- */
+  .board{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+    margin-bottom:40px;
+  }
+  @media (max-width:880px){ .board{grid-template-columns:1fr;} }
+
+  .col{
+    background:rgba(251,248,241,.03);
+    border:1px solid rgba(251,248,241,.10);
+    border-radius:16px;
+    padding:16px;
+    min-height:160px;
+    display:flex;
+    flex-direction:column;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .col.dragover{ background:rgba(227,162,61,.08); border-color:var(--amber); }
+
+  .col-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .col-name{
+    font-family:'Frank Ruhl Libre',serif;
+    font-weight:700;
+    font-size:18px;
+  }
+  .col-count{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    background:rgba(251,248,241,.10);
+    padding:2px 9px;
+    border-radius:20px;
+    color:rgba(251,248,241,.8);
+  }
+  .col[data-col="todo"] .col-name{color:var(--amber);}
+  .col[data-col="doing"] .col-name{color:#7FA9A0;}
+  .col[data-col="done"] .col-name{color:#9BBF87;}
+
+  .empty-hint{
+    color:rgba(251,248,241,.35);
+    font-size:13px;
+    text-align:center;
+    padding:26px 6px;
+    border:1.5px dashed rgba(251,248,241,.15);
+    border-radius:12px;
+  }
+
+  /* ---------- Task card ---------- */
+  .card{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:4px 4px 10px 10px;
+    padding:14px 14px 12px;
+    margin-bottom:12px;
+    position:relative;
+    cursor:grab;
+    box-shadow:0 4px 10px rgba(0,0,0,.28);
+    border-top:5px solid var(--amber-dim);
+  }
+  .col[data-col="doing"] .card{border-top-color:var(--teal-dim);}
+  .col[data-col="done"] .card{border-top-color:var(--moss-dim); opacity:.88;}
+  .card.dragging{opacity:.4;}
+  .card::before{
+    content:"";
+    position:absolute;
+    top:-4px; right:16px;
+    width:10px;height:10px;
+    background:var(--navy);
+    border-radius:50%;
+    box-shadow:-26px 0 0 var(--navy);
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:8px;
+  }
+  .card-title{
+    font-weight:700;
+    font-size:15px;
+    line-height:1.35;
+    flex:1;
+  }
+  .col[data-col="done"] .card-title{text-decoration:line-through; color:var(--ink-soft);}
+  .card-note{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-top:6px;
+    line-height:1.45;
+    white-space:pre-wrap;
+  }
+  .card-meta{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:10px;
+    flex-wrap:wrap;
+  }
+  .badge{
+    font-family:'Space Mono',monospace;
+    font-size:11.5px;
+    padding:3px 8px;
+    border-radius:6px;
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+  }
+  .badge.date{background:rgba(30,37,48,.08); color:var(--ink);}
+  .badge.overdue{background:rgba(189,91,62,.14); color:var(--rust); font-weight:700;}
+  .badge.prio-high{background:rgba(189,91,62,.14); color:var(--rust);}
+  .badge.prio-med{background:rgba(227,162,61,.18); color:var(--amber-dim);}
+  .badge.prio-low{background:rgba(110,143,92,.16); color:var(--moss-dim);}
+
+  .card-actions{
+    display:flex;
+    gap:6px;
+  }
+  .icon-btn{
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-size:14px;
+    color:var(--ink-soft);
+    padding:2px 5px;
+    border-radius:5px;
+  }
+  .icon-btn:hover{background:rgba(30,37,48,.08); color:var(--ink);}
+
+  .move-row{display:flex; gap:5px; margin-top:10px;}
+  .move-btn{
+    flex:1;
+    font-family:'Heebo',sans-serif;
+    font-size:11px;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--ink-soft);
+    padding:5px 4px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .move-btn:hover{background:var(--paper-shade);}
+
+  /* ---------- Notes section ---------- */
+  .notes-section h2{
+    font-family:'Frank Ruhl Libre',serif;
+    font-size:22px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .notes-section h2 .eyebrow{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    color:var(--amber);
+    letter-spacing:.18em;
+  }
+  .notes-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:14px;
+    margin-top:16px;
+  }
+  .note-card{
+    background:#F5E7A8;
+    color:#3A3418;
+    border-radius:2px;
+    padding:14px;
+    min-height:120px;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 6px 14px rgba(0,0,0,.30);
+    transform:rotate(-1deg);
+    position:relative;
+  }
+  .note-card:nth-child(3n+1){background:#F5E7A8; transform:rotate(-1.4deg);}
+  .note-card:nth-child(3n+2){background:#C9E4D8; color:#20362F; transform:rotate(1deg);}
+  .note-card:nth-child(3n+3){background:#F0C9BE; color:#4A251C; transform:rotate(-0.6deg);}
+  .note-card textarea{
+    background:transparent;
+    border:none;
+    resize:none;
+    font-family:'Heebo',sans-serif;
+    font-size:13.5px;
+    color:inherit;
+    flex:1;
+    outline:none;
+    line-height:1.5;
+  }
+  .note-foot{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:8px;
+    font-family:'Space Mono',monospace;
+    font-size:10.5px;
+    opacity:.65;
+  }
+  .add-note-card{
+    border:2px dashed rgba(251,248,241,.25);
+    border-radius:6px;
+    background:transparent;
+    color:rgba(251,248,241,.55);
+    min-height:120px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+    cursor:pointer;
+    font-family:'Heebo',sans-serif;
+  }
+  .add-note-card:hover{color:var(--amber); border-color:var(--amber);}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(10,14,20,.6);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    padding:20px;
+  }
+  .overlay.open{display:flex;}
+  .modal{
+    background:var(--paper);
+    color:var(--ink);
+    width:100%;
+    max-width:440px;
+    border-radius:14px;
+    padding:24px;
+    box-shadow:0 20px 50px rgba(0,0,0,.5);
+  }
+  .modal h3{
+    font-family:'Frank Ruhl Libre',serif;
+    font-size:20px;
+    margin:0 0 18px;
+  }
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  .field input, .field textarea, .field select{
+    width:100%;
+    font-family:'Heebo',sans-serif;
+    font-size:14px;
+    padding:9px 11px;
+    border:1.5px solid var(--line);
+    border-radius:8px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .field textarea{resize:vertical; min-height:60px;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:20px;
+  }
+  .btn{
+    font-family:'Heebo',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:9px 18px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+  }
+  .btn.ghost{background:transparent; color:var(--ink-soft); border:1.5px solid var(--line);}
+  .btn.primary{background:var(--navy); color:var(--paper);}
+  .btn.primary:hover{background:var(--navy-light);}
+
+  .toast{
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    background:var(--navy);
+    color:var(--paper);
+    padding:11px 18px;
+    border-radius:9px;
+    font-size:13.5px;
+    box-shadow:var(--shadow);
+    opacity:0;
+    transform:translateY(10px);
+    transition:all .25s ease;
+    pointer-events:none;
+    border:1px solid rgba(227,162,61,.4);
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <div class="eyebrow">שיגרת ניהול יומית</div>
+      <h1>לוח העבודה שלי</h1>
+      <div class="subtitle">משימות, הערות ותזכורות — הכל במקום אחד</div>
+    </div>
+    <div class="today-stamp">
+      <div class="stamp">
+        <div class="d" id="todayDay">--</div>
+        <div class="m" id="todayMonth">---</div>
+      </div>
+      <button class="add-btn" id="openAdd">+ משימה חדשה</button>
+    </div>
+  </header>
+
+  <div class="board" id="board">
+    <div class="col" data-col="todo">
+      <div class="col-head"><span class="col-name">לביצוע</span><span class="col-count" id="count-todo">0</span></div>
+      <div class="cards" id="cards-todo"></div>
+    </div>
+    <div class="col" data-col="doing">
+      <div class="col-head"><span class="col-name">בתהליך</span><span class="col-count" id="count-doing">0</span></div>
+      <div class="cards" id="cards-doing"></div>
+    </div>
+    <div class="col" data-col="done">
+      <div class="col-head"><span class="col-name">הושלם</span><span class="col-count" id="count-done">0</span></div>
+      <div class="cards" id="cards-done"></div>
+    </div>
+  </div>
+
+  <div class="notes-section">
+    <h2><span class="eyebrow">פתקים</span> הערות כלליות</h2>
+    <div class="notes-grid" id="notesGrid"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitle">משימה חדשה</h3>
+    <div class="field">
+      <label>כותרת</label>
+      <input type="text" id="fTitle" placeholder="למשל: לשלוח הצעת מחיר ללקוח">
+    </div>
+    <div class="field">
+      <label>הערה / פרטים</label>
+      <textarea id="fNote" placeholder="פרטים נוספים, קישורים, אנשי קשר..."></textarea>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>תאריך</label>
+        <input type="date" id="fDate">
+      </div>
+      <div class="field">
+        <label>שעה</label>
+        <input type="time" id="fTime">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>עדיפות</label>
+        <select id="fPrio">
+          <option value="low">נמוכה</option>
+          <option value="med" selected>בינונית</option>
+          <option value="high">גבוהה</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>עמודה</label>
+        <select id="fCol">
+          <option value="todo">לביצוע</option>
+          <option value="doing">בתהליך</option>
+          <option value="done">הושלם</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="cancelBtn">ביטול</button>
+      <button class="btn primary" id="saveBtn">שמירה</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_TASKS = 'work-board:tasks';
+const STORAGE_NOTES = 'work-board:notes';
+let tasks = [];
+let notes = [];
+let editingId = null;
+
+const hebMonths = ['ינו','פבר','מרץ','אפר','מאי','יונ','יול','אוג','ספט','אוק','נוב','דצמ'];
+
+function todayStamp(){
+  const d = new Date();
+  document.getElementById('todayDay').textContent = d.getDate();
+  document.getElementById('todayMonth').textContent = hebMonths[d.getMonth()];
+}
+todayStamp();
+
+function uid(){ return 't' + Date.now() + Math.random().toString(36).slice(2,7); }
+
+async function loadData(){
+  try{
+    const t = await window.storage.get(STORAGE_TASKS, false);
+    tasks = t ? JSON.parse(t.value) : [];
+  }catch(e){ tasks = []; }
+  try{
+    const n = await window.storage.get(STORAGE_NOTES, false);
+    notes = n ? JSON.parse(n.value) : [];
+  }catch(e){ notes = []; }
+  if(tasks.length === 0 && notes.length === 0){
+    seedDemo();
+  }
+  render();
+}
+
+function seedDemo(){
+  const d = new Date();
+  const iso = d.toISOString().slice(0,10);
+  tasks = [
+    {id:uid(), title:'להכין תקציר לישיבת צוות', note:'לצרף נתוני רבעון אחרון', date:iso, time:'10:00', prio:'high', col:'todo'},
+    {id:uid(), title:'לענות למיילים ממתינים', note:'', date:iso, time:'09:00', prio:'med', col:'doing'},
+    {id:uid(), title:'לעדכן את דוח ההוצאות', note:'הוגש ואושר', date:iso, time:'08:30', prio:'low', col:'done'},
+  ];
+  notes = [
+    {id:uid(), text:'לזכור להזמין קפה למשרד ☕'},
+  ];
+}
+
+async function saveTasks(){
+  try{ await window.storage.set(STORAGE_TASKS, JSON.stringify(tasks), false); }catch(e){}
+}
+async function saveNotes(){
+  try{ await window.storage.set(STORAGE_NOTES, JSON.stringify(notes), false); }catch(e){}
+}
+
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=> el.classList.remove('show'), 1800);
+}
+
+function isOverdue(task){
+  if(task.col === 'done' || !task.date) return false;
+  const now = new Date();
+  const dt = new Date(task.date + 'T' + (task.time || '23:59'));
+  return dt < now;
+}
+
+function fmtDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}.${m}`;
+}
+
+const prioLabel = {high:'עדיפות גבוהה', med:'עדיפות בינונית', low:'עדיפות נמוכה'};
+const colLabel = {todo:'לביצוע', doing:'בתהליך', done:'הושלם'};
+
+function render(){
+  ['todo','doing','done'].forEach(col=>{
+    const container = document.getElementById('cards-'+col);
+    container.innerHTML = '';
+    const list = tasks.filter(t=>t.col===col);
+    document.getElementById('count-'+col).textContent = list.length;
+    if(list.length === 0){
+      const hint = document.createElement('div');
+      hint.className = 'empty-hint';
+      hint.textContent = 'אין כאן משימות עדיין';
+      container.appendChild(hint);
+      return;
+    }
+    list.forEach(task=> container.appendChild(renderCard(task)));
+  });
+  renderNotes();
+}
+
+function renderCard(task){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.draggable = true;
+  card.dataset.id = task.id;
+
+  card.addEventListener('dragstart', e=>{
+    card.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', task.id);
+  });
+  card.addEventListener('dragend', ()=> card.classList.remove('dragging'));
+
+  const top = document.createElement('div');
+  top.className = 'card-top';
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.textContent = task.title;
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+  const editBtn = document.createElement('button');
+  editBtn.className = 'icon-btn'; editBtn.textContent = '✎'; editBtn.title = 'עריכה';
+  editBtn.onclick = ()=> openEdit(task.id);
+  const delBtn = document.createElement('button');
+  delBtn.className = 'icon-btn'; delBtn.textContent = '✕'; delBtn.title = 'מחיקה';
+  delBtn.onclick = ()=> deleteTask(task.id);
+  actions.appendChild(editBtn); actions.appendChild(delBtn);
+  top.appendChild(title); top.appendChild(actions);
+  card.appendChild(top);
+
+  if(task.note){
+    const note = document.createElement('div');
+    note.className = 'card-note';
+    note.textContent = task.note;
+    card.appendChild(note);
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'card-meta';
+  if(task.date){
+    const b = document.createElement('span');
+    const overdue = isOverdue(task);
+    b.className = 'badge date' + (overdue ? ' overdue' : '');
+    b.textContent = (overdue ? '⏰ ' : '📅 ') + fmtDate(task.date) + (task.time ? ' · ' + task.time : '');
+    meta.appendChild(b);
+  }
+  const pb = document.createElement('span');
+  pb.className = 'badge prio-' + task.prio;
+  pb.textContent = prioLabel[task.prio];
+  meta.appendChild(pb);
+  card.appendChild(meta);
+
+  const moveRow = document.createElement('div');
+  moveRow.className = 'move-row';
+  ['todo','doing','done'].filter(c=>c!==task.col).forEach(c=>{
+    const btn = document.createElement('button');
+    btn.className = 'move-btn';
+    btn.textContent = '→ ' + colLabel[c];
+    btn.onclick = ()=> moveTask(task.id, c);
+    moveRow.appendChild(btn);
+  });
+  card.appendChild(moveRow);
+
+  return card;
+}
+
+function moveTask(id, col){
+  const t = tasks.find(t=>t.id===id);
+  if(!t) return;
+  t.col = col;
+  saveTasks();
+  render();
+  showToast('הועבר אל ' + colLabel[col]);
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(t=>t.id!==id);
+  saveTasks();
+  render();
+  showToast('המשימה נמחקה');
+}
+
+function openEdit(id){
+  const t = tasks.find(t=>t.id===id);
+  if(!t) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'עריכת משימה';
+  document.getElementById('fTitle').value = t.title;
+  document.getElementById('fNote').value = t.note || '';
+  document.getElementById('fDate').value = t.date || '';
+  document.getElementById('fTime').value = t.time || '';
+  document.getElementById('fPrio').value = t.prio;
+  document.getElementById('fCol').value = t.col;
+  document.getElementById('overlay').classList.add('open');
+}
+
+document.getElementById('openAdd').onclick = ()=>{
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'משימה חדשה';
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fNote').value = '';
+  document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('fTime').value = '';
+  document.getElementById('fPrio').value = 'med';
+  document.getElementById('fCol').value = 'todo';
+  document.getElementById('overlay').classList.add('open');
+};
+document.getElementById('cancelBtn').onclick = ()=> document.getElementById('overlay').classList.remove('open');
+document.getElementById('overlay').addEventListener('click', e=>{
+  if(e.target.id === 'overlay') document.getElementById('overlay').classList.remove('open');
+});
+
+document.getElementById('saveBtn').onclick = ()=>{
+  const title = document.getElementById('fTitle').value.trim();
+  if(!title){ showToast('צריך לפחות כותרת למשימה'); return; }
+  const data = {
+    title,
+    note: document.getElementById('fNote').value.trim(),
+    date: document.getElementById('fDate').value,
+    time: document.getElementById('fTime').value,
+    prio: document.getElementById('fPrio').value,
+    col: document.getElementById('fCol').value,
+  };
+  if(editingId){
+    const t = tasks.find(t=>t.id===editingId);
+    Object.assign(t, data);
+    showToast('המשימה עודכנה');
+  }else{
+    tasks.push({id:uid(), ...data});
+    showToast('המשימה נוספה');
+  }
+  saveTasks();
+  document.getElementById('overlay').classList.remove('open');
+  render();
+};
+
+// drag & drop columns
+document.querySelectorAll('.col').forEach(col=>{
+  col.addEventListener('dragover', e=>{
+    e.preventDefault();
+    col.classList.add('dragover');
+  });
+  col.addEventListener('dragleave', ()=> col.classList.remove('dragover'));
+  col.addEventListener('drop', e=>{
+    e.preventDefault();
+    col.classList.remove('dragover');
+    const id = e.dataTransfer.getData('text/plain');
+    moveTask(id, col.dataset.col);
+  });
+});
+
+// ---- notes ----
+function renderNotes(){
+  const grid = document.getElementById('notesGrid');
+  grid.innerHTML = '';
+  notes.forEach(n=>{
+    const card = document.createElement('div');
+    card.className = 'note-card';
+    const ta = document.createElement('textarea');
+    ta.value = n.text;
+    ta.addEventListener('input', ()=>{ n.text = ta.value; });
+    ta.addEventListener('blur', ()=> saveNotes());
+    card.appendChild(ta);
+    const foot = document.createElement('div');
+    foot.className = 'note-foot';
+    const span = document.createElement('span');
+    span.textContent = 'פתק';
+    const del = document.createElement('button');
+    del.className = 'icon-btn';
+    del.textContent = '✕';
+    del.style.fontSize = '11px';
+    del.onclick = ()=>{
+      notes = notes.filter(x=>x.id!==n.id);
+      saveNotes();
+      renderNotes();
+    };
+    foot.appendChild(span); foot.appendChild(del);
+    card.appendChild(foot);
+    grid.appendChild(card);
+  });
+  const addCard = document.createElement('div');
+  addCard.className = 'add-note-card';
+  addCard.textContent = '+ הוספת פתק';
+  addCard.onclick = ()=>{
+    notes.push({id:uid(), text:''});
+    saveNotes();
+    renderNotes();
+    const areas = document.querySelectorAll('.note-card textarea');
+    if(areas.length) areas[areas.length-1].focus();
+  };
+  grid.appendChild(addCard);
+}
+
+loadData();
+</script>
+</body>
+</html>
